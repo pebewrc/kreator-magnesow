@@ -167,7 +167,7 @@ body .c3dm button.c3dm-kup:hover, body .c3dm button.c3dm-kup:focus { color: #fff
   #kopiuj { font: inherit; font-weight: 700; padding: 12px 22px; border: 0; border-radius: 12px; color: #fff; background: #6a3fd1; cursor: pointer; }
   #kopiuj:focus-visible { outline: 3px solid #1d2235; outline-offset: 2px; }
   #stan { margin: 8px 0 0; min-height: 1.45em; color: #1c6b3a; font-weight: 600; }
-  #sprawdz { margin: 0 0 12px; padding: 10px 12px; background: #fff6e0; border: 1px solid #f1d9a0; border-radius: 12px; color: #5a3a00; }
+  #sprawdz, #dobierz { margin: 0 0 12px; padding: 10px 12px; background: #fff6e0; border: 1px solid #f1d9a0; border-radius: 12px; color: #5a3a00; }
   .drobne { margin: 12px 0 0; font-size: 14px; color: #545b70; }
   [hidden] { display: none !important; }
 </style>
@@ -175,7 +175,7 @@ body .c3dm button.c3dm-kup:hover, body .c3dm button.c3dm-kup:focus { color: #fff
 <body>
 <main>
   <h1>Zaprojektuj magnes z imieniem</h1>
-  <p class="wstep">Wpisz imię i datę urodzin, wybierz kolor i wzory. Na końcu dostaniesz kod projektu, który wkleisz przy zakupie.</p>
+  <p class="wstep">Wpisz imię i datę urodzin, wybierz kolor i razem 5 magnesów (komplet): wzory mogą się powtarzać. Na końcu dostaniesz kod projektu, który wkleisz przy zakupie.</p>
   <form class="cart">
     <div class="c3dm" data-pole="magnes_konfig" data-bez-sklepu="Pokaż kod"></div>
     <input type="hidden" name="magnes_konfig" value="">
@@ -183,15 +183,16 @@ body .c3dm button.c3dm-kup:hover, body .c3dm button.c3dm-kup:focus { color: #fff
   </form>
   <section id="zamow" hidden tabindex="-1" aria-labelledby="zamow-t">
     <h2 id="zamow-t">Twój projekt jest gotowy</h2>
+    <p id="dobierz" hidden></p>
     <p id="sprawdz">Sprawdź napis: <strong id="napis"></strong>. Dokładnie tak go wydrukujemy.</p>
     <ol>
       <li>Skopiuj kod projektu.</li>
-      <li>W ofercie na Allegro wybierz <strong id="sztuki"></strong> (1 sztuka = 1 magnes).</li>
+      <li>W ofercie na Allegro wybierz <strong id="sztuki"></strong> (1 komplet = 5 magnesów).</li>
       <li>Wklej kod w polu „Uwagi do zakupu” (wiadomość do sprzedającego).</li>
     </ol>
     <div class="kod"><div id="kod"></div><button type="button" id="kopiuj">Kopiuj kod</button></div>
     <p id="stan" role="status" aria-live="polite"></p>
-    <p class="drobne">Zmiana projektu zmienia kod, więc skopiuj go na końcu. Magnesy z różnymi imionami: zrób osobny projekt dla każdego imienia, wklej wszystkie kody i kup tyle sztuk, ile jest razem magnesów.
+    <p class="drobne">Zmiana projektu zmienia kod, więc skopiuj go na końcu. Magnesy z różnymi imionami: zrób osobny projekt dla każdego imienia, wklej wszystkie kody. Komplet to 5 magnesów razem ze wszystkich projektów.
       Nic, co tu wpiszesz, nie jest nigdzie wysyłane.</p>
   </section>
 </main>
@@ -243,7 +244,8 @@ body .c3dm button.c3dm-kup:hover, body .c3dm button.c3dm-kup:focus { color: #fff
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  function sztuk(n) { return n + ' ' + (n === 1 ? 'sztukę' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'sztuki' : 'sztuk'); }
+  function odmien(n, f) { return n + ' ' + (n === 1 ? f[0] : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? f[1] : f[2]); }
+  var MAGNES = ['magnes', 'magnesy', 'magnesów'], KOMPLET = 5;   // komplet w ofercie na Allegro
 
   document.addEventListener('c3dm:zmiana', function (e) {
     var k = e.detail.konfig, kod = k && window.KodMagnesu.zakoduj(k, window.KOD_TABLICE);
@@ -252,7 +254,11 @@ body .c3dm button.c3dm-kup:hover, body .c3dm button.c3dm-kup:focus { color: #fff
     if ($('kod').textContent !== kod) $('stan').textContent = '';
     $('kod').textContent = kod;
     $('napis').textContent = k.imie + ', ' + k.data;
-    $('sztuki').textContent = sztuk(k.wzory.reduce(function (s, x) { return s + x.ilosc; }, 0));
+    var n = k.wzory.reduce(function (s, x) { return s + x.ilosc; }, 0), brak = (KOMPLET - n % KOMPLET) % KOMPLET;
+    $('sztuki').textContent = odmien(Math.ceil(n / KOMPLET), ['komplet', 'komplety', 'kompletów']);
+    $('dobierz').hidden = !brak;
+    $('dobierz').textContent = 'W projekcie masz ' + odmien(n, MAGNES) + '. Do pełnego kompletu dobierz jeszcze ' + odmien(brak, MAGNES) +
+      ' albo zrób drugi projekt z innym imieniem i wklej oba kody.';
   });
 
   document.querySelector('form.cart').addEventListener('submit', function (e) {
